@@ -17,4 +17,5 @@ CLASSIFIER_SPEC.md
 .venv*/
 __pycache__/
 artifacts/
+output/
 *.log

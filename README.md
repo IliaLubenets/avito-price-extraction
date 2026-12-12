@@ -4,7 +4,15 @@
 
 ## Запуск
 
-Положите `train.csv`, `val.csv` и `test.csv` рядом с `solution.py`. В корне проекта выполните команды в PowerShell с Python 3.12.
+Положите `train.csv`, `val.csv` и `test.csv` в корень проекта рядом с `compose.yaml`. На Windows, macOS или Linux с Docker Compose v2 или новее запустите из этой папки
+
+```sh
+docker compose run --build --rm classifier
+```
+
+При первой сборке нужен интернет для загрузки Python и библиотек. Обучение и проверка идут на CPU без доступа к сети. Результаты появятся в `output/answer.csv` и `output/classifier.joblib`.
+
+Для запуска напрямую с Python 3.12 в PowerShell выполните
 
 ```powershell
 python -m venv .venv
@@ -12,7 +20,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe solution.py all
 ```
 
-Скрипт обучит модель, выведет метрики и создаст `answer.csv` с колонками `chat_id,target_price`. Он проверит заголовок, число строк (3 349) и порядок идентификаторов.
+При прямом запуске файлы сохраняются в корне проекта. Оба способа выводят метрики и проверяют заголовок `chat_id,target_price`, число строк (3 349) и порядок идентификаторов.
 
 ## Проверка качества
 

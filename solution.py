@@ -109,7 +109,8 @@ def training_matrix(rows, full):
 
 
 def fit_model(matrix, labels, strength):
-    model = LogisticRegression(C=strength, solver="liblinear", max_iter=1000, random_state=42)
+    # A tighter stopping tolerance keeps close decisions stable across CPU builds.
+    model = LogisticRegression(C=strength, solver="liblinear", tol=1e-6, max_iter=1000, random_state=42)
     model.fit(matrix, labels)
     if max(model.n_iter_) >= model.max_iter:
         raise RuntimeError("Training did not converge")

@@ -1,0 +1,21 @@
+services:
+  classifier:
+    build: .
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ./train.csv
+        target: /data/train.csv
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./val.csv
+        target: /data/val.csv
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./test.csv
+        target: /data/test.csv
+        read_only: true
+        bind: {create_host_path: false}
+      - ./output:/output
