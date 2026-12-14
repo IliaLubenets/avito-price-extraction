@@ -14,7 +14,11 @@ from sklearn.model_selection import GroupKFold
 import numpy as np
 from threadpoolctl import threadpool_limits
 
-from prices import NONE, candidates, features
+from config import (
+    BATCH_SIZE, CONFIGS, CV_FOLDS, DEFAULT_CONFIG, LOGISTIC_PARAMS, POLICY, SEED, V3_CONFIG,
+)
+from features import features
+from parser import NONE, candidates
 from metrics import macro_f1, tune_thresholds
 
 
@@ -109,8 +113,7 @@ def training_matrix(rows, full):
 
 
 def fit_model(matrix, labels, strength):
-    # Более строгий критерий остановки снижает расхождения при близких оценках на разных процессорах.
-    model = LogisticRegression(C=strength, solver="liblinear", tol=1e-6, max_iter=1000, random_state=42)
+    model = LogisticRegression(C=strength, **LOGISTIC_PARAMS)
     model.fit(matrix, labels)
     if max(model.n_iter_) >= model.max_iter:
         raise RuntimeError("Training did not converge")
@@ -142,11 +145,6 @@ def score_batch(bundle, inputs):
         yield choices, ({key: next(scores) for key in choices} if len(choices) > 1 else {NONE: 0.0})
 
 
-# Для каждой категории задаём вес оценки NONE и порог выбора цены.
-POLICY = {"Goods": (0.25, -0.5), "Realty": (0.5, -0.5),
-          "Services": (0.25, -1.5), "Transport": (0.5, 0.0)}
-
-
 def predict_batch(bundle, inputs):
     for (vertical, _), (choices, scores) in zip(inputs, score_batch(bundle, inputs), strict=True):
         weight, threshold = POLICY.get(vertical, (1, 0))
@@ -155,8 +153,8 @@ def predict_batch(bundle, inputs):
 
 
 def predict(bundle, rows):
-    for start in range(0, len(rows), 256):
-        inputs = [(row.vertical, row.messages) for row in rows[start:start+256]]
+    for start in range(0, len(rows), BATCH_SIZE):
+        inputs = [(row.vertical, row.messages) for row in rows[start:start + BATCH_SIZE]]
         yield from predict_batch(bundle, inputs)
 
 
@@ -203,7 +201,7 @@ def report(label, count, size):
 
 def benchmark(rows, groups):
     results = defaultdict(list)
-    splitter = GroupKFold(5, shuffle=True, random_state=42)
+    splitter = GroupKFold(CV_FOLDS, shuffle=True, random_state=SEED)
     for fold, (fit, dev) in enumerate(splitter.split(rows, groups=groups), 1):
         assert {groups[i] for i in fit}.isdisjoint(groups[i] for i in dev)
         vectorizer, matrix, labels, _ = training_matrix([rows[i] for i in fit], "chars")
@@ -238,12 +236,6 @@ def benchmark(rows, groups):
     return max(results, key=lambda config: sum(results[config]))
 
 
-V3_CONFIG = ("chars", 3, 1.0)
-DEFAULT_CONFIG = ("intent", 3, 1.0)
-CONFIGS = [("context", 3, 1.0), V3_CONFIG, ("chars", 3, 0.2),
-           ("chars", 3, 4.0), ("chars", 8, 1.0)]
-
-
 def fit_bundle(clean, config):
     mode, minimum, strength = config
     started = perf_counter()
@@ -260,10 +252,11 @@ def fit_bundle(clean, config):
 def calibrate(rows, groups, config):
     records = []
     predictions = [None] * len(rows)
-    for fit, dev in GroupKFold(5, shuffle=True, random_state=42).split(rows, groups=groups):
+    splitter = GroupKFold(CV_FOLDS, shuffle=True, random_state=SEED)
+    for fit, dev in splitter.split(rows, groups=groups):
         bundle = fit_bundle([rows[i] for i in fit], config)
-        for start in range(0, len(dev), 256):
-            indices = dev[start:start+256]
+        for start in range(0, len(dev), BATCH_SIZE):
+            indices = dev[start:start + BATCH_SIZE]
             batch = [rows[i] for i in indices]
             inputs = [(r.vertical, r.messages) for r in batch]
             for index, row, (choices, scores) in zip(indices, batch, score_batch(bundle, inputs), strict=True):

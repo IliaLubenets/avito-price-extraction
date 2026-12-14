@@ -3,7 +3,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from prices import NONE
+from parser import NONE
 
 
 def f1_counts(targets, answers):

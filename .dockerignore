@@ -1,6 +1,9 @@
 **
 !requirements.txt
 !solution.py
-!prices.py
+!config.py
+!parser.py
+!features.py
+!patterns.py
 !metrics.py
 !check.py
