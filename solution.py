@@ -1,4 +1,4 @@
-"""Train, evaluate and reuse the Avito candidate classifier."""
+"""Обучение, оценка и применение классификатора для выбора цены в чатах Авито."""
 import argparse
 import csv
 import json
@@ -50,7 +50,7 @@ def read_rows(path, labelled):
 
 
 def clean_split(train, val):
-    # Connected components over chat IDs and normalized conversations.
+    # Объединяем диалоги в группы по совпадению ID или нормализованного текста.
     parent = list(range(len(train) + len(val)))
 
     def root(i):
@@ -109,7 +109,7 @@ def training_matrix(rows, full):
 
 
 def fit_model(matrix, labels, strength):
-    # A tighter stopping tolerance keeps close decisions stable across CPU builds.
+    # Более строгий критерий остановки снижает расхождения при близких оценках на разных процессорах.
     model = LogisticRegression(C=strength, solver="liblinear", tol=1e-6, max_iter=1000, random_state=42)
     model.fit(matrix, labels)
     if max(model.n_iter_) >= model.max_iter:
@@ -142,7 +142,7 @@ def score_batch(bundle, inputs):
         yield choices, ({key: next(scores) for key in choices} if len(choices) > 1 else {NONE: 0.0})
 
 
-# Weight of the NONE logit and minimum margin for accepting a price.
+# Для каждой категории задаём вес оценки NONE и порог выбора цены.
 POLICY = {"Goods": (0.25, -0.5), "Realty": (0.5, -0.5),
           "Services": (0.25, -1.5), "Transport": (0.5, 0.0)}
 

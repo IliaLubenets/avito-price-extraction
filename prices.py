@@ -1,4 +1,4 @@
-"""Candidate spans and features. All offsets refer to original message text."""
+"""Поиск возможных цен и расчёт признаков. Границы цен указаны в исходном тексте."""
 import re
 from dataclasses import dataclass
 from decimal import Decimal
@@ -78,13 +78,13 @@ def candidates(messages):
                 r"\b(?:с доставкой|со скидкой|с доплатой)\b", text[max(0, match.start()-22):match.start()], re.I
             ):
                 continue
-            # In an ascending range the upper endpoint carries the shared unit.
+            # В диапазоне «10–15 тысяч» единица измерения указана у верхней границы.
             if pos + 1 < len(matches) and RANGE.fullmatch(text[match.end():matches[pos+1].start()]):
                 continue
             is_range = pos > 0 and bool(RANGE.fullmatch(text[matches[pos-1].end():match.start()]))
             number, scale, currency = (part.casefold() if part else "" for part in match.groups())
             value = number_value(number, scale)
-            # Compound prices such as "2 млн 400" and "миллион сто".
+            # Составные суммы вроде «2 млн 400» и «миллион сто».
             if pos + 1 < len(matches) and value >= 1000000 and not currency:
                 tail = matches[pos+1]
                 if text[match.end():tail.start()].isspace() and (
@@ -154,7 +154,7 @@ def context_features(data, text, span, choices, vertical, chars):
                     relation = "higher" if span.value > other.value else "lower"
                 data[direction + "_" + relation] = 1
     if chars:
-        # Local character fragments generalize across endings and misspellings.
+        # Фрагменты слов помогают учитывать разные окончания и опечатки.
         window = re.sub(r"\d+", "0", left[-18:] + "@" + right[:18])
         for n in (3, 4):
             for start in range(len(window)-n+1):
@@ -162,7 +162,7 @@ def context_features(data, text, span, choices, vertical, chars):
 
 
 def intent_features(data, messages, span, vertical):
-    """Local price role and the question or reply on either side of the offer."""
+    """Определяет роль суммы по словам вокруг неё и соседним репликам."""
     i = span.message_index
     text = messages[i][1].casefold()
     left = text[:span.start].rstrip()[-55:]
@@ -225,7 +225,7 @@ def features(vertical, messages, choices, full):
             continue
 
         first = spans[0]
-        # Share numeric features with rare colloquial amounts, keeping the original quote.
+        # Для расчёта признаков переводим сленг в числа, а для ответа сохраняем исходный текст.
         slang = bool(SLANG.search(raw))
         form = str(first.value) if slang else raw.casefold()
         data.update(scale=bool(first.scale) and not slang, currency=bool(first.currency),

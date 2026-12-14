@@ -1,4 +1,4 @@
-"""Exact price extraction F1, averaged equally across verticals."""
+"""Расчёт F1 по точному совпадению цены и усреднение по категориям с равными весами."""
 from collections import defaultdict
 
 import numpy as np
@@ -28,7 +28,7 @@ def macro_f1(rows, answers, verbose=False):
 
 
 def tune_thresholds(records):
-    """Fit the decision between the best price and NONE on held-out predictions."""
+    """Подбирает пороги выбора между лучшей ценой и NONE на отложенных данных."""
     by_category = defaultdict(list)
     for vertical, target, price, price_score, none_score in records:
         by_category[vertical].append((target != NONE, price == target != NONE,

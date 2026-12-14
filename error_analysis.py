@@ -1,4 +1,4 @@
-"""Audit predictions on val.csv. Only aggregated counts go to stdout."""
+"""Анализ ошибок на val.csv. В консоль выводится только сводная статистика."""
 import csv
 import hashlib
 import json
@@ -11,8 +11,8 @@ from prices import features
 from solution import NONE, POLICY, predict, read_rows
 from scipy.special import expit
 
-# Manual review of the frozen run. Numbers refer to errors in CSV order
-# within each stage. Never transfer annotations to a different prediction set.
+# Ручная разметка ошибок одного запуска. На каждом этапе ошибки пронумерованы
+# в порядке строк CSV. Для других предсказаний эта нумерация не подходит.
 SIGNATURE = "6faa90223fa2c9c3494db74c794637f2ea8f0e3a0c8d4df2436f8b47254e5917"
 REVIEW = {
     "search": {

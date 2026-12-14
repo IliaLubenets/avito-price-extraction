@@ -1,4 +1,4 @@
-"""Run synthetic checks from CLASSIFIER_SPEC.md on the saved model."""
+"""Проверка сохранённой модели на синтетических примерах."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -45,6 +45,8 @@ def main():
         else:
             print("Model error:", texts, "expected", expected, "got", actual)
     print("Exact match:", correct, "/", len(CASES))
+    if correct != len(CASES):
+        raise SystemExit("Предсказания модели не совпали с ожидаемыми ответами")
     assert len(results[5][1]["5000"]) == 2
     assert number_value("12,5", "к") == 12500
     assert number_value("1.500.000", "") == 1500000
