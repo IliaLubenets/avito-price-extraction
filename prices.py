@@ -84,7 +84,6 @@ def candidates(messages):
             is_range = pos > 0 and bool(RANGE.fullmatch(text[matches[pos-1].end():match.start()]))
             number, scale, currency = (part.casefold() if part else "" for part in match.groups())
             value = number_value(number, scale)
-            # Составные суммы вроде «2 млн 400» и «миллион сто».
             if pos + 1 < len(matches) and value >= 1000000 and not currency:
                 tail = matches[pos+1]
                 if text[match.end():tail.start()].isspace() and (
@@ -154,7 +153,6 @@ def context_features(data, text, span, choices, vertical, chars):
                     relation = "higher" if span.value > other.value else "lower"
                 data[direction + "_" + relation] = 1
     if chars:
-        # Фрагменты слов помогают учитывать разные окончания и опечатки.
         window = re.sub(r"\d+", "0", left[-18:] + "@" + right[:18])
         for n in (3, 4):
             for start in range(len(window)-n+1):
